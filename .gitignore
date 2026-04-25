@@ -2,3 +2,12 @@ __pycache__/
 *.pyc
 *.pyo
 .env
+
+# Personal/local Claude Code state
+.claude/
+
+# Runtime artifacts (regenerate on every run)
+policy.pth
+scenario_history.json
+test.jpg
+*.log

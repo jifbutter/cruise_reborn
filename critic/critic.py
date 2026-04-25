@@ -1,69 +1,70 @@
-# Evaluates every simulation timestep and returns a confidence score plus near-miss flag.
-# Pure Python — no Claude API calls; must run fast enough to keep the sim loop smooth.
+# Pure-Python timestep critic — computes confidence_score and near_miss flag
+# from CARLA sensor data. No API calls.
+
+NEAR_MISS_TTC = 2.0
+NEAR_MISS_DISTANCE = 4.0
+CONFIDENCE_THRESHOLD = 0.4
 
 
-class Critic:
-    def __init__(self):
-        self._prev_speed = None
+def score(sensor_state, scenario, policy_inputs=None, policy_outputs=None):
+    speed = sensor_state.get("speed", 0.0)
+    nearest_dist = sensor_state.get("nearest_obstacle_distance", 50.0)
+    ttc = nearest_dist / max(speed, 0.1)
+    traffic_light = sensor_state.get("traffic_light")
+    lane_invasion = bool(sensor_state.get("lane_invasion"))
+    collision = bool(sensor_state.get("collision"))
 
-    def evaluate(self, obs: dict, action: dict, scenario: dict) -> dict:
-        dist = obs.get("distance_to_obstacle", 50.0)
-        speed = obs.get("speed", 0.0)
-        ttc = obs.get("time_to_collision", 99.0)
-        weather = obs.get("weather", "clear")
-        road_type = obs.get("road_type", "highway")
-        num_peds = obs.get("num_pedestrians", 0)
+    confidence = 1.0
+    if ttc < NEAR_MISS_TTC:
+        confidence -= 0.35
+    if nearest_dist < 5.0:
+        confidence -= 0.25
+    if lane_invasion:
+        confidence -= 0.10
+    if traffic_light == "Red" and speed > 0.5:
+        confidence -= 0.20
+    if collision:
+        confidence = 0.0
 
-        confidence = 1.0
+    confidence = max(0.0, min(1.0, confidence))
+    near_miss = (ttc < NEAR_MISS_TTC or nearest_dist < NEAR_MISS_DISTANCE) and not collision
 
-        # Distance penalty — proportional below 15 m
-        if dist < 15.0:
-            confidence -= (15.0 - dist) / 15.0 * 0.5
+    failure_context = {
+        "scenario_type": scenario.get("road_type"),
+        "scenario_name": scenario.get("name"),
+        "weather": scenario.get("weather"),
+        "ego_speed": speed,
+        "nearest_obstacle_distance": nearest_dist,
+        "time_to_collision": ttc,
+        "traffic_light_state": traffic_light,
+        "lane_invasion": lane_invasion,
+        "policy_inputs": policy_inputs,
+        "policy_outputs": policy_outputs,
+        "near_miss": near_miss,
+        "crashed": collision,
+        "confidence_score": confidence,
+    }
 
-        # Sudden deceleration > 0.4g (approximate from speed delta)
-        sudden_decel = False
-        if self._prev_speed is not None:
-            delta = self._prev_speed - speed
-            if delta > 0.4 * 9.8 * 0.2:  # 0.4g over one 0.2s step
-                sudden_decel = True
-                confidence -= 0.25
-        self._prev_speed = speed
+    return {
+        "confidence_score": confidence,
+        "near_miss": near_miss,
+        "crashed": collision,
+        "low_confidence": confidence < CONFIDENCE_THRESHOLD,
+        "failure_context": failure_context,
+    }
 
-        # TTC penalty
-        if ttc < 2.0:
-            confidence -= (2.0 - ttc) / 2.0 * 0.4
 
-        # Collision
-        if dist <= 0.5:
-            confidence = 0.0
+if __name__ == "__main__":
+    scenario = {"road_type": "intersection", "weather": "rain", "name": "test"}
 
-        # Clamp
-        confidence = max(0.0, min(1.0, confidence))
+    safe = {"speed": 5.0, "nearest_obstacle_distance": 20.0, "traffic_light": "Green",
+            "lane_invasion": False, "collision": False}
+    near = {"speed": 15.0, "nearest_obstacle_distance": 3.0, "traffic_light": "Red",
+            "lane_invasion": False, "collision": False}
+    crash = {"speed": 12.0, "nearest_obstacle_distance": 0.5, "traffic_light": "Red",
+             "lane_invasion": True, "collision": True}
 
-        near_miss = (ttc < 2.0) or sudden_decel or (dist < 4.0)
-
-        obstacle_type = "vehicle"
-        if num_peds > 0 and dist < 20.0:
-            obstacle_type = "pedestrian"
-
-        action_taken = "brake" if action.get("brake", 0) > 0.5 else \
-                       "accelerate" if action.get("accel", 0) > 0.5 else "idle"
-
-        return {
-            "confidence_score": round(confidence, 4),
-            "near_miss": near_miss,
-            "failure_context": {
-                "scenario_type": road_type,
-                "weather": weather,
-                "car_speed": round(speed, 2),
-                "obstacle_type": obstacle_type,
-                "distance_to_obstacle": round(dist, 2),
-                "time_to_collision": round(ttc, 2),
-                "action_taken": action_taken,
-                "policy_inputs": action.get("policy_inputs", []),
-                "policy_outputs": action.get("policy_outputs", []),
-            },
-        }
-
-    def reset(self):
-        self._prev_speed = None
+    for label, s in [("safe", safe), ("near", near), ("crash", crash)]:
+        out = score(s, scenario, [0.5]*8, [0.5]*3)
+        print(f"{label}: conf={out['confidence_score']:.2f} "
+              f"near_miss={out['near_miss']} crashed={out['crashed']}")

@@ -1,66 +1,137 @@
-# Reads NHTSA crash CSV and extracts the top 5 crash patterns by frequency.
-# Returns a list of scenario seed dicts used to initialize adversarial episodes.
+# Provides the 5 hardcoded BASE_SCENARIOS seeded from real NHTSA crash patterns.
+# Optionally supplements them from data/nhtsa_crashes.csv if present and well-formed.
 
 import os
+import copy
 import pandas as pd
 
-NHTSA_CSV = os.path.join(os.path.dirname(__file__), "nhtsa_crashes.csv")
+NHTSA_CSV_PATH = os.path.join(os.path.dirname(__file__), "nhtsa_crashes.csv")
 
-FALLBACK_SEEDS = [
-    {"name": "rainy intersection — failure to yield", "weather": "rain",
-     "road_type": "intersection", "contributing_factor": "failure_to_yield",
-     "frequency": 847, "nhtsa_source": True},
-    {"name": "foggy highway — rear-end collision", "weather": "fog",
-     "road_type": "highway", "contributing_factor": "following_too_close",
-     "frequency": 634, "nhtsa_source": True},
-    {"name": "night urban — pedestrian occlusion", "weather": "night",
-     "road_type": "urban", "contributing_factor": "pedestrian_not_visible",
-     "frequency": 521, "nhtsa_source": True},
-    {"name": "construction zone — lane merge failure", "weather": "clear",
-     "road_type": "construction", "contributing_factor": "improper_lane_change",
-     "frequency": 412, "nhtsa_source": True},
-    {"name": "rain highway — high-speed merge gap", "weather": "rain",
-     "road_type": "highway", "contributing_factor": "unsafe_merge_speed",
-     "frequency": 389, "nhtsa_source": True},
+BASE_SCENARIOS = [
+    {
+        "agent_id": 1,
+        "name": "rainy intersection - failure to yield",
+        "weather": "rain",
+        "road_type": "intersection",
+        "num_vehicles": 8,
+        "num_pedestrians": 3,
+        "aggression_level": 5.0,
+        "difficulty_rating": 4.0,
+        "spawn_point_index": 0,
+        "nhtsa_source": True,
+    },
+    {
+        "agent_id": 2,
+        "name": "highway merge - speeding rear-end",
+        "weather": "clear",
+        "road_type": "highway",
+        "num_vehicles": 12,
+        "num_pedestrians": 0,
+        "aggression_level": 7.0,
+        "difficulty_rating": 4.5,
+        "spawn_point_index": 50,
+        "nhtsa_source": True,
+    },
+    {
+        "agent_id": 3,
+        "name": "urban pedestrian - mid-block crossing",
+        "weather": "clear",
+        "road_type": "urban",
+        "num_vehicles": 6,
+        "num_pedestrians": 8,
+        "aggression_level": 3.0,
+        "difficulty_rating": 4.2,
+        "spawn_point_index": 100,
+        "nhtsa_source": True,
+    },
+    {
+        "agent_id": 4,
+        "name": "construction zone - lane blocked",
+        "weather": "fog",
+        "road_type": "construction",
+        "num_vehicles": 5,
+        "num_pedestrians": 2,
+        "aggression_level": 4.0,
+        "difficulty_rating": 5.0,
+        "spawn_point_index": 150,
+        "nhtsa_source": True,
+    },
+    {
+        "agent_id": 5,
+        "name": "night urban - red light running",
+        "weather": "night",
+        "road_type": "urban",
+        "num_vehicles": 7,
+        "num_pedestrians": 4,
+        "aggression_level": 6.0,
+        "difficulty_rating": 4.8,
+        "spawn_point_index": 200,
+        "nhtsa_source": True,
+    },
 ]
+
+REQUIRED_FIELDS = (
+    "agent_id",
+    "name",
+    "weather",
+    "road_type",
+    "num_vehicles",
+    "num_pedestrians",
+    "aggression_level",
+    "difficulty_rating",
+    "spawn_point_index",
+    "nhtsa_source",
+)
+
+
+def _load_nhtsa_supplements():
+    if not os.path.exists(NHTSA_CSV_PATH):
+        return []
+    try:
+        df = pd.read_csv(NHTSA_CSV_PATH)
+    except Exception as e:
+        print(f"[seeder] could not parse {NHTSA_CSV_PATH}: {e}")
+        return []
+    if df.empty:
+        return []
+
+    supplements = []
+    for _, row in df.iterrows():
+        try:
+            supplements.append({
+                "name": str(row["scenario_name"]),
+                "weather": str(row["weather"]),
+                "road_type": str(row["road_type"]),
+                "num_vehicles": int(row["num_vehicles"]),
+                "num_pedestrians": int(row["num_pedestrians"]),
+                "aggression_level": float(row["aggression_level"]),
+                "difficulty_rating": float(row["difficulty_rating"]),
+                "nhtsa_source": True,
+            })
+        except (KeyError, ValueError, TypeError) as e:
+            print(f"[seeder] skipping malformed NHTSA row: {e}")
+            continue
+    return supplements
 
 
 def get_base_scenarios():
-    if not os.path.exists(NHTSA_CSV):
-        print("[seeder] NHTSA CSV not found — using built-in crash patterns.")
-        return FALLBACK_SEEDS
+    scenarios = [copy.deepcopy(s) for s in BASE_SCENARIOS]
+    supplements = _load_nhtsa_supplements()
+    for i, sup in enumerate(supplements):
+        if i >= len(scenarios):
+            break
+        scenarios[i]["nhtsa_supplement"] = sup
 
-    try:
-        df = pd.read_csv(NHTSA_CSV, low_memory=False)
-        weather_col = next((c for c in df.columns if "weather" in c.lower()), None)
-        road_col = next((c for c in df.columns if "road" in c.lower()), None)
-        factor_col = next((c for c in df.columns if "factor" in c.lower() or "cause" in c.lower()), None)
+    for s in scenarios:
+        for field in REQUIRED_FIELDS:
+            if field not in s:
+                raise ValueError(f"scenario missing required field {field}: {s}")
+    return scenarios
 
-        if not all([weather_col, road_col, factor_col]):
-            print("[seeder] Expected columns not found — using built-in patterns.")
-            return FALLBACK_SEEDS
 
-        grouped = (
-            df.groupby([weather_col, road_col, factor_col])
-            .size()
-            .reset_index(name="frequency")
-            .sort_values("frequency", ascending=False)
-            .head(5)
-        )
-
-        seeds = []
-        for _, row in grouped.iterrows():
-            seeds.append({
-                "name": f"{row[weather_col]} {row[road_col]} — {row[factor_col]}",
-                "weather": str(row[weather_col]).lower(),
-                "road_type": str(row[road_col]).lower(),
-                "contributing_factor": str(row[factor_col]).lower(),
-                "frequency": int(row["frequency"]),
-                "nhtsa_source": True,
-            })
-        print(f"[seeder] Loaded {len(seeds)} patterns from NHTSA CSV.")
-        return seeds
-
-    except Exception as e:
-        print(f"[seeder] CSV parse error: {e} — using built-in patterns.")
-        return FALLBACK_SEEDS
+if __name__ == "__main__":
+    scenarios = get_base_scenarios()
+    print(f"loaded {len(scenarios)} base scenarios")
+    for s in scenarios:
+        print(f"  agent {s['agent_id']}: {s['name']} (weather={s['weather']}, "
+              f"vehicles={s['num_vehicles']}, peds={s['num_pedestrians']})")

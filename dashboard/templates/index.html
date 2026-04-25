@@ -1,282 +1,291 @@
+<!-- Dashboard template — 5-feed grid, activity feed, weakness profile,
+     inject panel, stats row, and policy log. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>CruiseLab — AV Adversarial Simulation</title>
+<meta charset="utf-8">
+<title>cruise_reborn</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0d0d1a; color: #cdd6f4; font-family: 'Courier New', monospace; font-size: 13px; }
-  h2 { font-size: 13px; color: #89b4fa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-  .grid { display: grid; grid-template-columns: 1fr 320px; gap: 10px; padding: 10px; }
-  .col-left { display: flex; flex-direction: column; gap: 10px; }
-  .col-right { display: flex; flex-direction: column; gap: 10px; }
-  .panel { background: #12121e; border: 1px solid #2a2a40; border-radius: 8px; padding: 12px; }
-  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .stat-card { background: #1a1a2e; border: 1px solid #2a2a40; border-radius: 6px;
-               padding: 10px; text-align: center; }
-  .stat-val { font-size: 26px; font-weight: bold; color: #89b4fa; }
-  .stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
-  #sim-area { width: 100%; background: #0a0a14; border-radius: 6px; height: 220px;
-              display: flex; align-items: center; justify-content: center; color: #444; }
-  #inject-row { display: flex; gap: 8px; margin-top: 8px; }
-  #inject-input { flex: 1; background: #1a1a2e; border: 1px solid #3a3a5a; border-radius: 4px;
-                  color: #cdd6f4; padding: 6px 10px; font-family: inherit; font-size: 12px; }
-  #inject-btn { background: #313244; border: 1px solid #45475a; border-radius: 4px;
-                color: #cdd6f4; padding: 6px 14px; cursor: pointer; font-size: 12px; }
-  #inject-btn:hover { background: #45475a; }
-  #feed-list { height: 180px; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 3px; }
-  .feed-item { padding: 3px 6px; border-radius: 3px; font-size: 12px; }
-  .feed-red    { color: #f38ba8; }
-  .feed-purple { color: #cba6f7; }
-  .feed-green  { color: #a6e3a1; }
-  .feed-teal   { color: #94e2d5; }
-  #scenario-box { background: #1a1a2e; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
-  .scenario-name { font-size: 14px; font-weight: bold; color: #89dceb; }
-  .scenario-meta { color: #888; font-size: 11px; margin-top: 3px; }
-  .progress-bar-bg { background: #2a2a40; border-radius: 3px; height: 6px; margin-top: 6px; }
-  .progress-bar-fill { background: #89b4fa; border-radius: 3px; height: 6px; transition: width 0.3s; }
-  .queue-item { background: #1a1a2e; border-radius: 5px; padding: 8px 10px; margin-bottom: 5px;
-                border-left: 3px solid #45475a; }
-  .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px;
-           font-weight: bold; margin-left: 4px; }
-  .badge-base    { background: #1e3a2e; color: #a6e3a1; }
-  .badge-ai      { background: #2e1e3a; color: #cba6f7; }
-  .badge-user    { background: #1e3a3a; color: #94e2d5; }
-  .badge-passed  { background: #1e3a2e; color: #a6e3a1; }
-  .badge-near    { background: #3a2e1e; color: #f9e2af; }
-  .badge-crash   { background: #3a1e1e; color: #f38ba8; }
-  #history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  #history-table th { color: #888; text-align: left; padding: 3px 6px; border-bottom: 1px solid #2a2a40; }
-  #history-table td { padding: 4px 6px; border-bottom: 1px solid #1a1a2a; }
-  .weakness-bar-row { display: flex; align-items: center; margin-bottom: 6px; gap: 8px; }
-  .weakness-label { width: 110px; font-size: 11px; color: #aaa; }
-  .weakness-bg { flex: 1; background: #2a2a40; border-radius: 3px; height: 12px; }
-  .weakness-fill { background: #f38ba8; border-radius: 3px; height: 12px; transition: width 0.5s; }
-  #policy-log { max-height: 120px; overflow-y: auto; }
-  .policy-entry { padding: 5px 8px; border-bottom: 1px solid #1a1a2a; font-size: 11px; color: #cba6f7; }
-  .policy-entry .ep-tag { color: #888; }
-  .policy-entry .loss-tag { color: #f9e2af; }
-  #conf-graph { width: 100%; margin-top: 8px; border-radius: 4px; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between;
-             padding: 8px 16px; background: #0a0a14; border-bottom: 1px solid #2a2a40; }
-  .top-title { font-size: 16px; font-weight: bold; color: #89b4fa; letter-spacing: 1px; }
-  .top-sub { font-size: 11px; color: #555; }
+  :root {
+    --bg:#0f1520; --panel:#161e2c; --panel2:#1c2638; --line:#243044;
+    --text:#e8e8e8; --muted:#8895a8; --accent:#5cd6c2; --red:#ff5470;
+    --purple:#b07cff; --green:#4ade80; --teal:#36c5d6; --orange:#ffa14a;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 14px 22px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  main {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .stat {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+  }
+  .stat .v{font-size:20px;font-weight:600} .stat .l{font-size:11px;color:var(--muted);margin-top:2px}
+  .feeds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .feed {
+    background: #000;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    cursor: pointer;
+  }
+  .feed img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .feed .label {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 3px 7px; border-radius: 4px;
+    font-size: 11px;
+  }
+  .feed .conf {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(92, 214, 194, 0.18);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 7px; border-radius: 999px;
+    font-size: 11px;
+  }
+  .featured { aspect-ratio: 16 / 9; }
+  .activity { max-height: 320px; overflow: auto; font-size: 12px; }
+  .item { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .item .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    font-size: 10px; margin-right: 6px;
+  }
+  .tag.near_miss{background:var(--red);color:#fff} .tag.crash{background:#aa1c34;color:#fff}
+  .tag.ai_generated{background:var(--purple);color:#fff} .tag.pass{background:var(--green);color:#061}
+  .tag.user_inject{background:var(--teal);color:#022} .tag.policy_update{background:var(--orange);color:#321}
+  .tag.episode_start{background:var(--panel2);color:var(--muted)}
+  .queue { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .qcol { background: var(--panel2); border-radius: 6px; padding: 8px; font-size: 11px; }
+  .qcol .h { color: var(--muted); margin-bottom: 4px; }
+  .weakness { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .bar > span { display: block; height: 100%; background: var(--red); }
+  .injectrow { display: grid; grid-template-columns: 90px 1fr 110px; gap: 8px; }
+  select, input, button {
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px;
+    padding: 7px 9px; font-size: 13px;
+  }
+  button { cursor: pointer; background: var(--accent); color: #003; border: none; }
+  .policy_log { max-height: 220px; overflow: auto; font-size: 12px; }
+  .policy_log .e { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .graph img { max-width: 100%; border-radius: 4px; }
 </style>
 </head>
 <body>
-<div class="top-bar">
-  <div class="top-title">CruiseLab</div>
-  <div class="top-sub">AI-Native AV Adversarial Simulation</div>
-</div>
-
-<div class="grid">
-  <div class="col-left">
-
-    <!-- Stats row -->
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-val" id="s-conf">—</div><div class="stat-lbl">Confidence</div></div>
-      <div class="stat-card"><div class="stat-val" id="s-nm">0</div><div class="stat-lbl">Near-Misses</div></div>
-      <div class="stat-card"><div class="stat-val" id="s-ep">0</div><div class="stat-lbl">Episode</div></div>
-      <div class="stat-card"><div class="stat-val" id="s-pu">0</div><div class="stat-lbl">Policy Updates</div></div>
+<header>
+  <h1>cruise_reborn — autonomous AV red-teaming</h1>
+  <div class="sub">CARLA Town05 · 5 agents · shared policy · localhost:5000</div>
+</header>
+<main>
+  <div class="stack">
+    <div class="card">
+      <h2>live feeds</h2>
+      <div class="featured feed" id="featured">
+        <img id="featured-img" src="/camera_feed/1" />
+        <div class="label" id="featured-label">agent 1</div>
+      </div>
+      <div class="feeds" style="margin-top: 10px;" id="grid"></div>
     </div>
-
-    <!-- Live sim panel -->
-    <div class="panel">
-      <h2>Live Simulation</h2>
-      <div id="sim-area">pygame window runs in separate process</div>
-      <div id="inject-row">
-        <input id="inject-input" type="text" placeholder='e.g. "foggy highway, truck cuts across 3 lanes at night"'>
-        <button id="inject-btn">Inject</button>
+    <div class="card">
+      <h2>stats</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2>shared weakness profile</h2>
+      <div class="weakness">
+        <div><div style="color: var(--muted); margin-bottom: 4px;">by scenario</div><div id="weak_scenario"></div></div>
+        <div><div style="color: var(--muted); margin-bottom: 4px;">by weather</div><div id="weak_weather"></div></div>
       </div>
     </div>
-
-    <!-- Confidence graph -->
-    <div class="panel">
-      <h2>Confidence Over Time</h2>
-      <img id="conf-graph" src="" alt="confidence graph">
-    </div>
-
-    <!-- Scenario history -->
-    <div class="panel">
-      <h2>Scenario History</h2>
-      <table id="history-table">
-        <thead><tr>
-          <th>Name</th><th>Type</th><th>Min Conf</th><th>Outcome</th>
-        </tr></thead>
-        <tbody id="history-body"></tbody>
-      </table>
-    </div>
-
-    <!-- Weakness profile -->
-    <div class="panel">
-      <h2>Weakness Profile</h2>
-      <div id="weakness-chart"></div>
-    </div>
-
-    <!-- Policy update log -->
-    <div class="panel">
-      <h2>Policy Update Log</h2>
-      <div id="policy-log"></div>
-    </div>
-
+    <div class="card graph"><h2>confidence over time</h2><img id="graph_img" /></div>
   </div>
-  <div class="col-right">
-
-    <!-- Activity feed -->
-    <div class="panel" style="flex:0 0 auto;">
-      <h2>Live Activity Feed</h2>
-      <div id="feed-list"></div>
+  <div class="stack">
+    <div class="card">
+      <h2>activity feed (all agents)</h2>
+      <div class="activity" id="activity"></div>
     </div>
-
-    <!-- Current scenario -->
-    <div class="panel" style="flex:0 0 auto;">
-      <h2>Current Scenario</h2>
-      <div id="scenario-box">
-        <div class="scenario-name" id="sc-name">—</div>
-        <div class="scenario-meta" id="sc-meta">—</div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="sc-prog" style="width:50%"></div></div>
+    <div class="card">
+      <h2>shared policy update log</h2>
+      <div class="policy_log" id="policy_log"></div>
+    </div>
+    <div class="card">
+      <h2>per-agent scenario queue</h2>
+      <div class="queue" id="queue"></div>
+    </div>
+    <div class="card">
+      <h2>inject scenario</h2>
+      <div class="injectrow">
+        <select id="inject_agent">
+          <option value="1">agent 1</option>
+          <option value="2">agent 2</option>
+          <option value="3">agent 3</option>
+          <option value="4">agent 4</option>
+          <option value="5">agent 5</option>
+        </select>
+        <input id="inject_prompt" placeholder="heavy fog, 3 trucks blocking intersection..." />
+        <button onclick="inject()">inject</button>
       </div>
-      <h2 style="margin-top:8px;">Queued Scenarios</h2>
-      <div id="queue-list"></div>
+      <div id="inject_status" style="color: var(--muted); margin-top: 8px; font-size: 12px;"></div>
     </div>
-
   </div>
-</div>
-
+</main>
 <script>
-const $ = id => document.getElementById(id);
-
-function colorClass(c) {
-  return {red:"feed-red", purple:"feed-purple", green:"feed-green", teal:"feed-teal"}[c] || "feed-green";
-}
-
-function sourceBadge(s) {
-  if (s === "ai-generated") return '<span class="badge badge-ai">AI</span>';
-  if (s === "user")         return '<span class="badge badge-user">user</span>';
-  return '<span class="badge badge-base">base</span>';
-}
-
-function outcomeBadge(o) {
-  if (o === "crash")     return '<span class="badge badge-crash">crash</span>';
-  if (o === "near-miss") return '<span class="badge badge-near">near-miss</span>';
-  return '<span class="badge badge-passed">passed</span>';
-}
-
-async function pollStatus() {
-  try {
-    const r = await fetch("/status");
-    const d = await r.json();
-    $("s-conf").textContent = (d.confidence * 100).toFixed(0) + "%";
-    $("s-conf").style.color = d.confidence > 0.6 ? "#a6e3a1" : d.confidence > 0.4 ? "#f9e2af" : "#f38ba8";
-    $("s-nm").textContent = d.near_misses;
-    $("s-ep").textContent = d.episode;
-    $("s-pu").textContent = d.policy_updates;
-    if (d.scenario && d.scenario.name) {
-      $("sc-name").textContent = d.scenario.name;
-      $("sc-meta").textContent = `weather: ${d.scenario.weather || "—"}  road: ${d.scenario.road_type || "—"}  diff: ${d.scenario.difficulty_rating || "—"}`;
-      $("sc-prog").style.width = Math.round((d.confidence || 0) * 100) + "%";
-    }
-  } catch(e) {}
-}
-
-async function pollFeed() {
-  try {
-    const r = await fetch("/feed");
-    const items = await r.json();
-    const el = $("feed-list");
-    el.innerHTML = "";
-    [...items].reverse().forEach(item => {
-      const div = document.createElement("div");
-      div.className = "feed-item " + colorClass(item.color);
-      div.textContent = item.text;
-      el.appendChild(div);
+  const NUM_AGENTS = {{ num_agents }};
+  const grid = document.getElementById('grid');
+  for (let i = 1; i <= NUM_AGENTS; i++) {
+    const div = document.createElement('div');
+    div.className = 'feed';
+    div.dataset.id = i;
+    div.innerHTML = `<img src="/camera_feed/${i}"><div class="label">agent ${i}</div><div class="conf" id="conf-${i}">—</div>`;
+    div.onclick = () => featureAgent(i);
+    grid.appendChild(div);
+  }
+  function featureAgent(id) {
+    document.getElementById('featured-img').src = `/camera_feed/${id}`;
+    document.getElementById('featured-label').innerText = `agent ${id}`;
+  }
+  async function inject() {
+    const agent_id = parseInt(document.getElementById('inject_agent').value);
+    const prompt = document.getElementById('inject_prompt').value;
+    const r = await fetch('/inject', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({agent_id, prompt}),
     });
-  } catch(e) {}
-}
-
-async function pollQueue() {
-  try {
-    const r = await fetch("/queue");
-    const items = await r.json();
-    const el = $("queue-list");
-    el.innerHTML = items.map(s =>
-      `<div class="queue-item">${s.name} ${sourceBadge(s.source)} <span style="color:#888;font-size:10px;">diff ${s.difficulty_rating || "?"}</span></div>`
-    ).join("");
-  } catch(e) {}
-}
-
-async function pollHistory() {
-  try {
-    const r = await fetch("/history");
-    const items = await r.json();
-    const tbody = $("history-body");
-    tbody.innerHTML = [...items].reverse().slice(0, 20).map(h =>
-      `<tr>
-        <td>${h.name.slice(0,30)}</td>
-        <td>${sourceBadge(h.source)}</td>
-        <td style="color:${h.min_confidence > 0.6 ? '#a6e3a1' : h.min_confidence > 0.4 ? '#f9e2af' : '#f38ba8'}">${(h.min_confidence * 100).toFixed(0)}%</td>
-        <td>${outcomeBadge(h.outcome)}</td>
-      </tr>`
-    ).join("");
-
-    // Weakness profile
-    const counts = {};
-    items.forEach(h => {
-      if (h.outcome !== "passed") counts[h.road_type] = (counts[h.road_type] || 0) + 1;
+    const j = await r.json();
+    document.getElementById('inject_status').innerText =
+      j.ok ? `queued for agent ${j.queued.agent_id}` : (j.error || 'error');
+  }
+  async function refresh() {
+    try {
+      const [s, f, l, q, w, h] = await Promise.all([
+        fetch('/status').then(r => r.json()),
+        fetch('/feed').then(r => r.json()),
+        fetch('/learning').then(r => r.json()),
+        fetch('/queue').then(r => r.json()),
+        fetch('/weakness').then(r => r.json()),
+        fetch('/history').then(r => r.json()),
+      ]);
+      renderStats(s, f, l, h);
+      renderActivity(f);
+      renderPolicyLog(l);
+      renderQueue(q);
+      renderWeakness(w);
+      renderConfidence(h);
+    } catch (e) { console.log(e); }
+  }
+  function renderStats(s, f, l, h) {
+    const nearMiss = f.filter(x => x.type === 'near_miss').length;
+    const crashes = f.filter(x => x.type === 'crash').length;
+    let avgConf = 0, n = 0;
+    h.forEach(e => {
+      const c = (e.failure_context || {}).confidence_score;
+      if (c !== undefined && c !== null) { avgConf += c; n += 1; }
     });
-    const maxCount = Math.max(1, ...Object.values(counts));
-    $("weakness-chart").innerHTML = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) =>
-      `<div class="weakness-bar-row">
-        <div class="weakness-label">${k}</div>
-        <div class="weakness-bg"><div class="weakness-fill" style="width:${(v/maxCount*100).toFixed(0)}%"></div></div>
-        <div style="font-size:11px;color:#888;width:24px;text-align:right">${v}</div>
-      </div>`
-    ).join("") || '<div style="color:#555">no failures yet</div>';
-  } catch(e) {}
-}
-
-async function pollLearning() {
-  try {
-    const r = await fetch("/learning");
-    const items = await r.json();
-    $("policy-log").innerHTML = [...items].reverse().map(e =>
-      `<div class="policy-entry">
-        <span class="ep-tag">ep ${e.episode}</span> · ${e.scenario} · ${e.reason}
-        <span class="loss-tag"> loss ${e.loss}</span>
-      </div>`
-    ).join("") || '<div style="color:#555;padding:6px">no updates yet</div>';
-  } catch(e) {}
-}
-
-async function pollGraph() {
-  try {
-    const r = await fetch("/graph");
-    const b64 = await r.text();
-    $("conf-graph").src = b64;
-  } catch(e) {}
-}
-
-$("inject-btn").addEventListener("click", async () => {
-  const prompt = $("inject-input").value.trim();
-  if (!prompt) return;
-  await fetch("/inject", {
-    method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({prompt})
-  });
-  $("inject-input").value = "";
-});
-
-$("inject-input").addEventListener("keydown", e => {
-  if (e.key === "Enter") $("inject-btn").click();
-});
-
-async function poll() {
-  await Promise.all([pollStatus(), pollFeed(), pollQueue(), pollHistory(), pollLearning(), pollGraph()]);
-}
-
-poll();
-setInterval(poll, 2000);
+    avgConf = n ? (avgConf / n).toFixed(2) : '—';
+    let hardest = 0;
+    h.forEach(e => {
+      const d = (e.failure_context || {}).difficulty_rating || 0;
+      if (d > hardest) hardest = d;
+    });
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="v">${nearMiss}</div><div class="l">near-misses</div></div>
+      <div class="stat"><div class="v">${s.episodes}</div><div class="l">episodes</div></div>
+      <div class="stat"><div class="v">${s.policy_updates}</div><div class="l">policy updates</div></div>
+      <div class="stat"><div class="v">${avgConf}</div><div class="l">avg confidence</div></div>
+      <div class="stat"><div class="v">${hardest.toFixed(1)}</div><div class="l">hardest scenario</div></div>
+      <div class="stat"><div class="v">${Object.keys(s.agents || {}).length}/${NUM_AGENTS}</div><div class="l">agents running</div></div>
+    `;
+  }
+  function renderActivity(items) {
+    document.getElementById('activity').innerHTML = items.map(it => `
+      <div class="item">
+        <span class="tag ${it.type}">${(it.type || '').replace('_', ' ')}</span>
+        <strong>agent ${it.agent_id}</strong> — ${it.scenario || ''}
+        ${it.confidence !== undefined ? `· conf ${Number(it.confidence).toFixed(2)}` : ''}
+      </div>
+    `).join('');
+  }
+  function renderPolicyLog(items) {
+    document.getElementById('policy_log').innerHTML = items.slice().reverse().map(e => `
+      <div class="e">
+        <strong>agents ${(e.contributing_agents || []).join(',')}</strong>
+        · avg loss ${(e.avg_loss || 0).toFixed(3)}
+        <div style="color: var(--muted); margin-top: 2px;">${(e.reasons || []).slice(0, 2).join(' · ')}</div>
+      </div>
+    `).join('');
+  }
+  function renderQueue(q) {
+    document.getElementById('queue').innerHTML = Object.keys(q).map(k => `
+      <div class="qcol">
+        <div class="h">agent ${k}</div>
+        <div>${(q[k] && q[k].scenario) || '—'}</div>
+        <div style="color: var(--muted); margin-top: 4px;">ep ${(q[k] && q[k].episode) || 0}</div>
+      </div>
+    `).join('');
+  }
+  function renderWeakness(w) {
+    const fmt = (obj, target) => {
+      let html = '';
+      Object.keys(obj).forEach(k => {
+        const d = obj[k];
+        const pct = d.total > 0 ? Math.round(100 * d.failures / d.total) : 0;
+        html += `<div style="margin-bottom: 6px;"><div>${k} <span style="color: var(--muted);">${pct}% fail</span></div><div class="bar"><span style="width: ${pct}%"></span></div></div>`;
+      });
+      document.getElementById(target).innerHTML = html || '<div style="color: var(--muted);">no data yet</div>';
+    };
+    fmt(w.by_scenario || {}, 'weak_scenario');
+    fmt(w.by_weather || {}, 'weak_weather');
+  }
+  async function renderConfidence(h) {
+    try {
+      const r = await fetch('/graph');
+      const j = await r.json();
+      if (j.png_b64) document.getElementById('graph_img').src = 'data:image/png;base64,' + j.png_b64;
+    } catch (e) {}
+  }
+  refresh();
+  setInterval(refresh, 2000);
 </script>
 </body>
 </html>
